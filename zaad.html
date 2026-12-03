@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zaad Mobile Money - Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #e9ecef;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app-box {
+            background-color: white;
+            width: 100%;
+            max-width: 360px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #008037;
+            font-size: 22px;
+            margin-bottom: 15px;
+        }
+        .balance-card {
+            background: linear-gradient(135deg, #008037, #00b34d);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(0, 128, 55, 0.3);
+        }
+        .balance-card h2 {
+            font-size: 28px;
+            margin: 5px 0;
+        }
+        .currency-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .summary-bar {
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 15px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        input:focus, select:focus {
+            border-color: #008037;
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .btn-send { background-color: #008037; }
+        .btn-deposit { background-color: #0056b3; }
+        .btn-airtime { background-color: #17a2b8; width: 100%; margin-bottom: 12px; }
+        .btn-bill { background-color: #6f42c1; width: 100%; }
+        
+        #message {
+            font-size: 13px;
+            font-weight: bold;
+            margin: 12px 0;
+            min-height: 18px;
+        }
+        .history-section {
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+            text-align: left;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .small-btn {
+            padding: 5px 10px;
+            font-size: 11px;
+            border-radius: 6px;
+        }
+        #historylist {
+            list-style: none;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        #historylist li {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-left: 4px solid #008037;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #333;
+        }
+        #receiptModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Qaybta Login-ka -->
+    <div id="loginBox" class="app-box">
+        <h1>ZAAD Mobile Money</h1>
+        <p style="color: #666; font-size: 14px; margin-bottom: 15px;">Gali PIN-kaaga si aad u gasho (1234)</p>
+        <input type="password" id="loginPinInput" placeholder="••••" maxlength="4" style="text-align: center; font-size: 20px; letter-spacing: 5px;">
+        <button onclick="loginZaad()" class="btn-send" style="width: 100%;">Gal (Login)</button>
+        <p id="loginError" style="color: red; font-size: 13px; margin-top: 10px;"></p>
+    </div>
+
+    <!-- App-ka Weyn -->
+    <div id="mainApp" class="app-box" style="display: none;">
+        <h1>ZAAD Service</h1>
+        
+        <div class="balance-card">
+            <small>Haraagaaga Hadda</small>
+            <h2 id="balanceText">$100.00</h2>
+            <button onclick="toggleCurrency()" class="currency-btn">U beddel SLSH / USD</button>
+        </div>
+
+        <div id="summaryText" class="summary-bar">In: $0.00 | Out: $0.00</div>
+        
+        <input id="receiverInput" type="text" placeholder="Magaca Qofka (Receiver Name)">
+        <input id="phoneInput" type="tel" placeholder="Lambarka (063...)">
+        <input id="amountInput" type="number" placeholder="Cadadka Lacagta ($)">
+        
+        <div class="btn-grid">
+            <button onclick="sendMoney()" class="btn-send">Dir Lacag</button>
+            <button onclick="depositMoney()" class="btn-deposit">Dhigo Lacag</button>
+        </div>
+        
+        <button onclick="buyAirtime()" class="btn-airtime">Ku shubo Airtime</button>
+        
+        <select id="billCompany">
+            <option value="Sompower (Koronto)">Sompower (Koronto)</option>
+            <option value="Wakaalada Biyaha">Wakaalada Biyaha</option>
+        </select>
+        <button onclick="payBill()" class="btn-bill">Bixi Biilka</button>
+        
+        <p id="message"></p>
+        
+        <div class="history-section">
+            <div class="history-header">
+                <h3 style="font-size: 15px; color: #333;">Dhaqdhaqaaqa</h3>
+                <div>
+                    <button onclick="changepin()" class="small-btn" style="background-color: #fd7e14;">Beddel PIN</button>
+                    <button onclick="clearhistory()" class="small-btn" style="background-color: #dc3545;">Tirtir</button>
+                </div>
+            </div>
+            <input type="text" id="searchinput" onkeyup="renderhistory()" placeholder="Raadi dhaqdhaqaaq..." style="padding: 8px; font-size: 12px;">
+            <ul id="historylist"></ul>
+        </div>
+    </div>
+
+    <!-- Rasiidhka (Receipt Modal) -->
+    <div id="receiptModal">
+        <div class="app-box" style="border-top: 8px solid #008037;">
+            <h2 style="color: #008037; margin-bottom: 15px;">Rasiidhka Zaad</h2>
+            <div id="receiptDetails" style="line-height: 1.8; text-align: left; background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 15px; font-size: 14px;"></div>
+            <button onclick="closeReceipt()" class="btn-send" style="width: 100%;">Xidh Rasiidhka</button>
+        </div>
+    </div>
+    <script>
+        let balance = Number(localStorage.getItem("zaadbalance")) || 100;
+        let transactions = JSON.parse(localStorage.getItem("zaadtransactions")) || [];
+        let savedpin = localStorage.getItem("zaadpin") || "1234";
+        let isUSD = true;
+        const exchangeRate = 11000;
+
+        function refreshUI(msg, isError = false) {
+            localStorage.setItem("zaadbalance", balance);
+            localStorage.setItem("zaadtransactions", JSON.stringify(transactions));
+            
+            isUSD = true;
+            document.getElementById("balanceText").innerText = "$" + balance.toFixed(2);
+            
+            let msgEl = document.getElementById("message");
+            msgEl.innerText = msg;
+            msgEl.style.color = isError ? "#dc3545" : "#008037";
+
+            document.getElementById("receiverInput").value = "";
+            document.getElementById("phoneInput").value = "";
+            document.getElementById("amountInput").value = "";
+            renderhistory();
+        }
+
+        document.getElementById("balanceText").innerText = "$" + balance.toFixed(2);
+        renderhistory();
+
+        function sendMoney() {
+            let amount = Number(document.getElementById("amountInput").value);
+            let receiver = document.getElementById("receiverInput").value.trim();
+            let phone = document.getElementById("phoneInput").value.trim();
+
+            if (!phone.startsWith("063") || phone.length < 7) return refreshUI("Khalad: Lambarku waa inuu ka bilowdaa 063!", true);
+            if (receiver === "") return refreshUI("Khalad: Fadlan gali magaca qofka!", true);
+            if (amount <= 0 || amount > 300) return refreshUI("Khalad: Lacagtu waa inay u dhexeysaa $1 - $300!", true);
+            if (amount > balance) return refreshUI("Khalad: Haraagaagu kuguma filna!", true);
+
+            let pin = prompt("Gali 4-ta lambar ee PIN-kaaga:");
+            if (pin !== savedpin) return refreshUI("Khalad: PIN-kaagu waa khalad!", true);
+
+            balance -= amount;
+            let time = new Date().toLocaleString();
+            transactions.unshift(`Sent $${amount.toFixed(2)} to ${receiver} (${phone}) - ${time}`);
+            
+            refreshUI(`Guul! Waxaad $${amount.toFixed(2)} u dirtay ${receiver}`);
+            showReceipt("Lacag-Diris", `${receiver} (${phone})`, amount.toFixed(2), time);
+        }
+
+        function depositMoney() {
+            let amount = Number(document.getElementById("amountInput").value);
+            if (amount <= 0) return refreshUI("Khalad: Gali lacagta aad dhiganayso!", true);
+
+            balance += amount;
+            let time = new Date().toLocaleString();
+            transactions.unshift(`Deposited $${amount.toFixed(2)} - ${time}`);
+            
+            refreshUI(`Guul! Waxaad dhigatay $${amount.toFixed(2)}`);
+        }
+
+        function buyAirtime() {
+            let phone = document.getElementById("phoneInput").value.trim();
+            let amount = Number(document.getElementById("amountInput").value);
+
+            if (!phone.startsWith("063")) return refreshUI("Khalad: Lambarku waa inuu ka bilowdaa 063!", true);
+            if (amount <= 0 || amount > balance) return refreshUI("Khalad: Lacag khaldan ama haraagaaga oo yar!", true);
+
+            balance -= amount;
+            let time = new Date().toLocaleString();
+            transactions.unshift(`Airtime $${amount.toFixed(2)} to ${phone} - ${time}`);
+            
+            refreshUI(`Guul! Waxaad $${amount.toFixed(2)} ku shubtay ${phone}`);
+            showReceipt("Ku-shubasho (Airtime)", phone, amount.toFixed(2), time);
+        }
+
+        function payBill() {
+            let company = document.getElementById("billCompany").value;
+            let account = document.getElementById("phoneInput").value.trim();
+            let amount = Number(document.getElementById("amountInput").value);
+
+            if (account === "" || amount <= 0) return refreshUI("Khalad: Gali lambarka biilka iyo lacagta!", true);
+            if (amount > balance) return refreshUI("Khalad: Haraagaagu kuguma filna!", true);
+
+            let pin = prompt("Gali PIN-kaaga si aad u bixiso biilka:");
+            if (pin !== savedpin) return refreshUI("Khalad: PIN-kaagu waa khalad!", true);
+
+            balance -= amount;
+            let time = new Date().toLocaleString();
+            transactions.unshift(`Bill: ${company} $${amount.toFixed(2)} (Acc: ${account}) - ${time}`);
+            
+            refreshUI(`Guul! Waxaad bixisay $${amount.toFixed(2)} oo biilka ${company} ah`);
+            showReceipt("Biil-Bixin", `${company} (Acc: ${account})`, amount.toFixed(2), time);
+        }
+
+        function renderhistory() {
+            let searchtext = document.getElementById("searchinput").value.toLowerCase();
+            let listElement = document.getElementById("historylist");
+            listElement.innerHTML = "";
+
+            for (let i = 0; i < transactions.length; i++) {
+                if (transactions[i].toLowerCase().includes(searchtext)) {
+                    listElement.innerHTML += `<li>${transactions[i]}</li>`;
+                }
+            }
+            updatesummary();
+        }
+
+        function updatesummary() {
+            let totalIn = 0, totalOut = 0;
+            for (let i = 0; i < transactions.length; i++) {
+                let amt = parseFloat(transactions[i].split("$")[1]);
+                if (!isNaN(amt)) {
+                    if (transactions[i].toLowerCase().startsWith("deposited")) totalIn += amt;
+                    else totalOut += amt;
+                }
+            }
+            document.getElementById("summaryText").innerText = `In: $${totalIn.toFixed(2)} | Out: $${totalOut.toFixed(2)}`;
+        }
+
+        function clearhistory() {
+            if (confirm("Ma hubtaa inaad tirtirto dhammaan dhaqdhaqaaqa?")) {
+                transactions = [];
+                localStorage.removeItem("zaadtransactions");
+                renderhistory();
+            }
+        }
+
+        function changepin() {
+            let oldpin = prompt("Gali PIN-kaagii HORE:");
+            if (oldpin !== savedpin) return refreshUI("Khalad: PIN-kii hore waa khalad!", true);
+            
+            let newPin = prompt("Gali PIN cusub (4 lambar):");
+            if (newPin !== null && newPin.length === 4 && !isNaN(newPin)) {
+                savedpin = newPin;
+                localStorage.setItem("zaadpin", savedpin);
+                refreshUI("Guul: PIN-kaaga waa la beddelay!");
+            } else {
+                refreshUI("Khalad: PIN-ku waa inuu noqdaa 4 lambar!", true);
+            }
+        }
+
+        function toggleCurrency() {
+            isUSD = !isUSD;
+            let balanceElement = document.getElementById("balanceText");
+            if (isUSD) {
+                balanceElement.innerText = "$" + balance.toFixed(2);
+            } else {
+                let SLSHbalance = balance * exchangeRate;
+                balanceElement.innerText = SLSHbalance.toLocaleString() + " SLSH";
+            }
+        }
+
+        function loginZaad() {
+            let enteredPin = document.getElementById("loginPinInput").value;
+            if (enteredPin === savedpin) {
+                document.getElementById("loginBox").style.display = "none";
+                document.getElementById("mainApp").style.display = "block";
+            } else {
+                document.getElementById("loginError").innerText = "PIN-kaagu waa khalad, mar kale isku day!";
+            }
+        }
+
+        function showReceipt(nooca, qofkaAmaShirkadda, lacagta, waqtiga) {
+            document.getElementById("receiptDetails").innerHTML = 
+                `<b>Nooca:</b> ${nooca}<br>` + 
+                `<b>Qofka / Shirkadda:</b> ${qofkaAmaShirkadda}<br>` +
+                `<b>Lacagta:</b> $${lacagta}<br>` + 
+                `<b>Waqtiga:</b> ${waqtiga}`;
+            document.getElementById("receiptModal").style.display = "flex";
+        }
+
+        function closeReceipt() {
+            document.getElementById("receiptModal").style.display = "none";
+        }
+    </script>
+</body>
+</html>
